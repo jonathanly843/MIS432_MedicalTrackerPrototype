@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCheck — Medication Interaction Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --surface2: #F0EFE9;
+    --ink: #18181A;
+    --ink-mid: #5A5A60;
+    --ink-faint: #9A9AA0;
+    --border: rgba(24,24,26,0.10);
+    --border-med: rgba(24,24,26,0.18);
+    --blue: #2C5FA8;
+    --blue-light: #EBF1FB;
+    --blue-mid: #B8CCEE;
+    --red: #B83232;
+    --red-light: #FBF0F0;
+    --red-mid: #E8A8A8;
+    --amber: #B86A00;
+    --amber-light: #FDF5E6;
+    --amber-mid: #F0C97A;
+    --green: #2A6B4A;
+    --green-light: #EBF5F0;
+    --green-mid: #90CEB0;
+    --r: 10px;
+    --r-sm: 6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  /* ── Disclaimer banner ── */
+  .disclaimer-banner {
+    background: var(--red);
+    color: #fff;
+    padding: 14px 2rem;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .disclaimer-banner svg { flex-shrink: 0; }
+
+  /* ── Header ── */
+  header {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 0;
+  }
+
+  .wordmark {
+    font-family: 'Lora', serif;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  .wordmark span { color: var(--blue); }
+
+  header p {
+    font-size: 14px;
+    color: var(--ink-mid);
+    max-width: 52ch;
+  }
+
+  /* ── Main layout ── */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 2rem 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.5rem 1.75rem;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 1rem;
+  }
+
+  /* ── Slots ── */
+  .slots { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .slot:focus-within { border-color: var(--blue); }
+
+  .slot-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .slot select {
+    flex: 1;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .slot-clear {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink-faint);
+    padding: 4px;
+    border-radius: 4px;
+    line-height: 0;
+    transition: color 0.15s;
+  }
+  .slot-clear:hover { color: var(--red); }
+
+  /* ── Drug info pill ── */
+  .drug-pill {
+    margin-top: 4px;
+    margin-left: 36px;
+    font-size: 12px;
+    color: var(--ink-mid);
+    background: var(--blue-light);
+    border-radius: 20px;
+    padding: 3px 10px;
+    display: inline-block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  /* ── Drug detail card (expanded) ── */
+  .drug-detail {
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    border-radius: var(--r-sm);
+    padding: 0.9rem 1.1rem;
+    margin-top: 4px;
+    margin-left: 36px;
+    font-size: 13px;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .drug-detail-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--blue);
+    margin-bottom: 2px;
+  }
+
+  .drug-detail-brands {
+    font-size: 12px;
+    color: var(--ink-mid);
+    margin-bottom: 6px;
+  }
+
+  .drug-detail-desc { color: var(--ink); line-height: 1.6; }
+
+  /* ── New medication section ── */
+  .new-med-select {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--amber-light);
+    border: 1px solid var(--amber-mid);
+    border-radius: var(--r-sm);
+    padding: 10px 14px;
+  }
+
+  .new-med-select select {
+    flex: 1;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .new-med-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--amber-mid);
+    color: var(--amber);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  /* ── Interactions panel ── */
+  .interactions { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  .interaction-item {
+    border-radius: var(--r-sm);
+    padding: 1rem 1.25rem;
+    border: 1px solid transparent;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .int-high   { background: var(--red-light);   border-color: var(--red-mid); }
+  .int-medium { background: var(--amber-light);  border-color: var(--amber-mid); }
+  .int-low    { background: var(--green-light);  border-color: var(--green-mid); }
+  .int-info   { background: var(--blue-light);   border-color: var(--blue-mid); }
+
+  .int-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .int-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+
+  .badge-high   { background: var(--red);   color: #fff; }
+  .badge-medium { background: var(--amber); color: #fff; }
+  .badge-low    { background: var(--green); color: #fff; }
+  .badge-info   { background: var(--blue);  color: #fff; }
+
+  .int-drugs {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .int-desc {
+    font-size: 13.5px;
+    color: var(--ink-mid);
+    line-height: 1.65;
+  }
+
+  .int-what-means {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--ink);
+    background: rgba(255,255,255,0.6);
+    border-radius: var(--r-sm);
+    padding: 8px 10px;
+    border-left: 3px solid currentColor;
+  }
+
+  .int-high .int-what-means   { border-color: var(--red); }
+  .int-medium .int-what-means { border-color: var(--amber); }
+  .int-low .int-what-means    { border-color: var(--green); }
+
+  /* ── Empty states ── */
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--ink-faint);
+    font-size: 14px;
+  }
+
+  /* ── Risk summary bar ── */
+  .risk-summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--r-sm);
+    margin-bottom: 1rem;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .risk-high   { background: var(--red-light);  border: 1px solid var(--red-mid);  color: var(--red); }
+  .risk-medium { background: var(--amber-light); border: 1px solid var(--amber-mid);color: var(--amber); }
+  .risk-low    { background: var(--green-light); border: 1px solid var(--green-mid);color: var(--green); }
+  .risk-none   { background: var(--blue-light);  border: 1px solid var(--blue-mid); color: var(--blue); }
+
+  .risk-icon { font-size: 20px; }
+
+  /* ── Side effects ── */
+  .side-effects-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .se-tag {
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    color: var(--ink-mid);
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.5rem 0;
+  }
+
+  /* ── Bottom disclaimer ── */
+  .bottom-disclaimer {
+    background: var(--red-light);
+    border: 1px solid var(--red-mid);
+    border-radius: var(--r);
+    padding: 1.25rem 1.5rem;
+    font-size: 13px;
+    color: var(--red);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .bottom-disclaimer strong { font-weight: 600; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) {
+    .card { padding: 1.25rem; }
+    .drug-detail, .drug-pill { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sticky disclaimer -->
+<div class="disclaimer-banner">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  This tool is for information only. Always talk to your doctor or pharmacist before making any changes to your medications.
+</div>
+
+<header>
+  <div class="wordmark">Med<span>Check</span></div>
+  <p>Track your medications and check for possible interactions — in plain English, no medical jargon.</p>
+</header>
+
+<main>
+
+  <!-- Current medications -->
+  <div class="card">
+    <div class="card-title">Your current medications (up to 3)</div>
+    <div class="slots">
+      <div>
+        <div class="slot">
+          <div class="slot-num">1</div>
+          <select id="med1" onchange="update()">
+            <option value="">Select a medication…</option>
+          </select>
+          <button class="slot-clear" onclick="clearSlot('med1')" title="Clear">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="info1"></div>
+      </div>
+      <div>
+        <div class="slot">
+          <div class="slot-num">2</div>
+          <select id="med2" onchange="update()">
+            <option value="">Select a medication…</option>
+          </select>
+          <button class="slot-clear" onclick="clearSlot('med2')" title="Clear">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="info2"></div>
+      </div>
+      <div>
+        <div class="slot">
+          <div class="slot-num">3</div>
+          <select id="med3" onchange="update()">
+            <option value="">Select a medication…</option>
+          </select>
+          <button class="slot-clear" onclick="clearSlot('med3')" title="Clear">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="info3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current interactions -->
+  <div class="card" id="current-interactions-card">
+    <div class="card-title">Interactions between your current medications</div>
+    <div id="current-interactions">
+      <div class="empty-state">Add at least 2 medications above to check for interactions.</div>
+    </div>
+  </div>
+
+  <!-- New medication -->
+  <div class="card">
+    <div class="card-title">Considering a new medication?</div>
+    <p style="font-size:13px;color:var(--ink-mid);margin-bottom:1rem">Pick a medication you might add and we'll check how it could interact with what you're already taking.</p>
+    <div class="new-med-select">
+      <div class="new-med-icon">+</div>
+      <select id="new-med" onchange="update()">
+        <option value="">Select a potential new medication…</option>
+      </select>
+    </div>
+    <div id="new-med-info" style="margin-top:8px"></div>
+  </div>
+
+  <!-- New medication risk assessment -->
+  <div class="card" id="new-interactions-card" style="display:none">
+    <div class="card-title">Risk assessment for adding this medication</div>
+    <div id="new-interactions"></div>
+  </div>
+
+  <!-- Bottom disclaimer -->
+  <div class="bottom-disclaimer">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div>
+      <strong>This is not medical advice.</strong> MedCheck is an educational tool only. Drug interaction databases are complex and individual health factors change everything. Never start, stop, or change any medication based on this tool. Always speak with your doctor or pharmacist — they know your full health picture.
+    </div>
+  </div>
+
+</main>
+
+<script>
+const DRUGS = [
+  {
+    id: "lisinopril",
+    generic: "Lisinopril",
+    brands: ["Prinivil", "Zestril"],
+    category: "Blood pressure",
+    desc: "Helps lower your blood pressure by relaxing your blood vessels, making it easier for your heart to pump blood. Often used for high blood pressure and heart failure.",
+    sideEffects: ["dry cough", "dizziness", "headache", "fatigue", "nausea"]
+  },
+  {
+    id: "metformin",
+    generic: "Metformin",
+    brands: ["Glucophage", "Fortamet"],
+    category: "Diabetes",
+    desc: "Helps control blood sugar levels in type 2 diabetes. It works by reducing the amount of sugar your liver releases and helping your body use insulin more effectively.",
+    sideEffects: ["nausea", "stomach upset", "diarrhea", "loss of appetite"]
+  },
+  {
+    id: "atorvastatin",
+    generic: "Atorvastatin",
+    brands: ["Lipitor"],
+    category: "Cholesterol",
+    desc: "Lowers 'bad' cholesterol (LDL) and triglycerides in your blood, and raises 'good' cholesterol (HDL). Helps reduce the risk of heart attack and stroke.",
+    sideEffects: ["muscle aches", "joint pain", "nausea", "diarrhea", "headache"]
+  },
+  {
+    id: "warfarin",
+    generic: "Warfarin",
+    brands: ["Coumadin", "Jantoven"],
+    category: "Blood thinner",
+    desc: "A blood thinner that reduces the chance of your blood clotting. Used to prevent strokes, blood clots in your legs or lungs, and complications from heart conditions.",
+    sideEffects: ["easy bruising", "longer bleeding from cuts", "blood in urine", "fatigue"]
+  },
+  {
+    id: "omeprazole",
+    generic: "Omeprazole",
+    brands: ["Prilosec", "Losec"],
+    category: "Acid reflux",
+    desc: "Reduces the amount of acid your stomach produces. Used for heartburn, acid reflux, stomach ulcers, and conditions where the stomach makes too much acid.",
+    sideEffects: ["headache", "nausea", "diarrhea", "stomach pain", "low magnesium (long-term)"]
+  },
+  {
+    id: "sertraline",
+    generic: "Sertraline",
+    brands: ["Zoloft"],
+    category: "Antidepressant",
+    desc: "Helps balance chemicals in your brain that affect mood and emotions. Used for depression, anxiety, panic attacks, OCD, and PTSD.",
+    sideEffects: ["nausea", "insomnia", "dizziness", "dry mouth", "decreased sex drive", "sweating"]
+  },
+  {
+    id: "amlodipine",
+    generic: "Amlodipine",
+    brands: ["Norvasc"],
+    category: "Blood pressure",
+    desc: "Relaxes blood vessels so your heart doesn't have to work as hard. Used for high blood pressure and chest pain (angina).",
+    sideEffects: ["swollen ankles", "flushing", "headache", "fatigue", "dizziness"]
+  },
+  {
+    id: "levothyroxine",
+    generic: "Levothyroxine",
+    brands: ["Synthroid", "Levoxyl", "Tirosint"],
+    category: "Thyroid",
+    desc: "Replaces the thyroid hormone that your body isn't making enough of. Used when your thyroid gland is underactive (hypothyroidism).",
+    sideEffects: ["hair loss (early treatment)", "irregular heartbeat (if dose too high)", "weight changes", "sweating"]
+  },
+  {
+    id: "metoprolol",
+    generic: "Metoprolol",
+    brands: ["Lopressor", "Toprol XL"],
+    category: "Blood pressure / Heart",
+    desc: "Slows your heart rate and reduces how hard your heart has to work. Used for high blood pressure, heart failure, chest pain, and after a heart attack.",
+    sideEffects: ["tiredness", "dizziness", "slow heartbeat", "cold hands and feet", "shortness of breath"]
+  },
+  {
+    id: "aspirin",
+    generic: "Aspirin",
+    brands: ["Bayer", "Bufferin", "Ecotrin"],
+    category: "Blood thinner / Pain relief",
+    desc: "Reduces pain, fever, and inflammation. In low doses, it also helps prevent blood clots, reducing the risk of heart attack and stroke.",
+    sideEffects: ["stomach upset", "heartburn", "nausea", "easy bruising", "bleeding risk"]
+  },
+  {
+    id: "gabapentin",
+    generic: "Gabapentin",
+    brands: ["Neurontin", "Gralise", "Horizant"],
+    category: "Nerve pain / Seizures",
+    desc: "Calms overactive nerve signals in your brain and body. Used for nerve pain, epilepsy (to reduce seizures), and sometimes restless legs syndrome.",
+    sideEffects: ["dizziness", "drowsiness", "coordination problems", "blurred vision", "weight gain"]
+  },
+  {
+    id: "ibuprofen",
+    generic: "Ibuprofen",
+    brands: ["Advil", "Motrin", "Nuprin"],
+    category: "Pain relief / Anti-inflammatory",
+    desc: "Reduces pain, fever, and inflammation. Commonly used for headaches, muscle pain, arthritis, toothaches, and period cramps.",
+    sideEffects: ["stomach upset", "heartburn", "nausea", "kidney stress (long-term)", "increased blood pressure"]
+  },
+];
+
+// All known interactions
+const INTERACTIONS = [
+  {
+    drugs: ["warfarin", "aspirin"],
+    level: "high",
+    title: "Serious bleeding risk",
+    desc: "Both warfarin and aspirin thin the blood. Taking them together significantly increases your chance of serious bleeding — including internal bleeding you can't see.",
+    plain: "This combination makes bleeding much more likely and harder to control. Even a small cut or bump could become a problem. Do not take these together without close medical supervision."
+  },
+  {
+    drugs: ["warfarin", "ibuprofen"],
+    level: "high",
+    title: "Serious bleeding risk",
+    desc: "Ibuprofen can make warfarin stronger and increase your bleeding risk. It also irritates the stomach lining, which is especially dangerous when you're on a blood thinner.",
+    plain: "Taking ibuprofen while on warfarin can cause your blood to become dangerously thin. Try acetaminophen (Tylenol) for pain relief instead — and ask your doctor first."
+  },
+  {
+    drugs: ["lisinopril", "ibuprofen"],
+    level: "medium",
+    title: "Blood pressure and kidney concern",
+    desc: "Ibuprofen can reduce how well lisinopril lowers your blood pressure, and when used together regularly, they can put stress on your kidneys.",
+    plain: "Regular use of ibuprofen can make your blood pressure medication work less well and strain your kidneys over time. Occasional use is usually fine, but check with your doctor if you need pain relief often."
+  },
+  {
+    drugs: ["sertraline", "ibuprofen"],
+    level: "medium",
+    title: "Increased bleeding risk",
+    desc: "Sertraline affects how platelets (the cells that help blood clot) work. Adding ibuprofen further increases the risk of stomach bleeding.",
+    plain: "This combination can make your stomach more likely to bleed, especially with regular use. Acetaminophen (Tylenol) is generally a safer pain relief option here."
+  },
+  {
+    drugs: ["sertraline", "aspirin"],
+    level: "medium",
+    title: "Stomach bleeding risk",
+    desc: "Both sertraline and aspirin can affect how easily your blood clots. Together, the risk of stomach or intestinal bleeding goes up.",
+    plain: "Using aspirin regularly while on sertraline raises your stomach bleeding risk. Occasional aspirin is usually fine, but regular use should be discussed with your doctor."
+  },
+  {
+    drugs: ["metformin", "ibuprofen"],
+    level: "medium",
+    title: "Kidney stress",
+    desc: "Ibuprofen can reduce blood flow to the kidneys. Since metformin is processed through the kidneys, kidney stress can cause metformin to build up to unsafe levels.",
+    plain: "Ibuprofen strains the kidneys, and your kidneys need to be working well for metformin to stay at safe levels in your body. Occasional use is usually okay, but avoid regular ibuprofen use."
+  },
+  {
+    drugs: ["atorvastatin", "amlodipine"],
+    level: "low",
+    title: "Slightly higher statin levels",
+    desc: "Amlodipine can slightly increase the amount of atorvastatin in your blood, which may increase the chance of muscle-related side effects.",
+    plain: "Your doctor is likely aware of this and has prescribed doses that account for it. Watch for unusual muscle soreness or weakness and mention it if it occurs."
+  },
+  {
+    drugs: ["lisinopril", "metoprolol"],
+    level: "low",
+    title: "Blood pressure may drop more",
+    desc: "Both medications lower blood pressure. Together, your blood pressure might drop lower than expected, especially when you stand up quickly.",
+    plain: "You might feel dizzy or lightheaded when standing up. Stand up slowly and let your body adjust. Your doctor will monitor your blood pressure to make sure both doses are right for you."
+  },
+  {
+    drugs: ["lisinopril", "amlodipine"],
+    level: "low",
+    title: "Combined blood pressure effect",
+    desc: "These two blood pressure medications work through different pathways. Taken together, they're actually a common and effective combination — but your doctor needs to monitor your blood pressure.",
+    plain: "This is a commonly prescribed combination. The main thing to watch for is dizziness when standing up. Stand slowly and let your doctor know if your blood pressure feels too low."
+  },
+  {
+    drugs: ["omeprazole", "sertraline"],
+    level: "low",
+    title: "Slightly higher sertraline levels",
+    desc: "Omeprazole can slow down how quickly your body processes sertraline, meaning slightly more stays in your system.",
+    plain: "Your doctor is likely aware of this. It usually doesn't cause problems at normal doses, but mention any increased side effects from sertraline — like nausea, dizziness, or feeling jittery."
+  },
+  {
+    drugs: ["levothyroxine", "omeprazole"],
+    level: "low",
+    title: "Reduced thyroid medication absorption",
+    desc: "Omeprazole changes the acid level in your stomach, which can slightly reduce how well levothyroxine is absorbed.",
+    plain: "Take your levothyroxine first thing in the morning on an empty stomach, and wait at least 30 minutes before taking omeprazole. This usually resolves the absorption issue."
+  },
+  {
+    drugs: ["metoprolol", "amlodipine"],
+    level: "low",
+    title: "Heart rate and blood pressure",
+    desc: "Both medications slow the heart and lower blood pressure. Together the effect is stronger, which is sometimes intentional but needs monitoring.",
+    plain: "This is a combination doctors sometimes prescribe on purpose. Watch for unusual slowness, fatigue, or dizziness. Your heart rate and blood pressure will need regular monitoring."
+  },
+  {
+    drugs: ["gabapentin", "metoprolol"],
+    level: "low",
+    title: "Increased dizziness",
+    desc: "Both can cause dizziness and slow down your nervous system slightly. The effect can be additive.",
+    plain: "You may feel more dizzy or unsteady than with either medication alone. Be careful when driving or operating machinery, especially when you first start this combination."
+  },
+  {
+    drugs: ["aspirin", "ibuprofen"],
+    level: "medium",
+    title: "Aspirin may become less effective",
+    desc: "Ibuprofen can block aspirin from doing its blood-thinning job properly, which is a problem if you take low-dose aspirin for heart protection.",
+    plain: "If you take daily low-dose aspirin to protect your heart, ibuprofen can get in the way and stop it from working. Take aspirin at least 30 minutes before ibuprofen, or use acetaminophen instead."
+  },
+  {
+    drugs: ["warfarin", "omeprazole"],
+    level: "medium",
+    title: "Warfarin may become stronger",
+    desc: "Omeprazole can slow down how your body breaks down warfarin, causing it to build up and making your blood thinner than intended.",
+    plain: "Your blood may become thinner than your doctor intends. Your warfarin dose may need adjusting — more frequent blood tests (INR checks) are usually recommended when starting omeprazole."
+  },
+  {
+    drugs: ["gabapentin", "sertraline"],
+    level: "low",
+    title: "Increased drowsiness possible",
+    desc: "Both medications can cause drowsiness. Used together, you may feel more tired than usual.",
+    plain: "You may feel more tired or sluggish than with either medication alone. Avoid driving or making important decisions until you know how this combination affects you."
+  },
+];
+
+function findDrug(id) {
+  return DRUGS.find(d => d.id === id);
+}
+
+function getInteractions(ids) {
+  const results = [];
+  for (const int of INTERACTIONS) {
+    const matches = int.drugs.every(d => ids.includes(d));
+    if (matches) results.push(int);
+  }
+  return results;
+}
+
+function getInteractionsWithNew(currentIds, newId) {
+  const results = [];
+  for (const int of INTERACTIONS) {
+    const hasNew = int.drugs.includes(newId);
+    const otherDrugs = int.drugs.filter(d => d !== newId);
+    const otherMatch = otherDrugs.every(d => currentIds.includes(d));
+    const isDirectPair = int.drugs.length === 2;
+    if (hasNew && (otherMatch || (isDirectPair && !currentIds.length))) {
+      results.push(int);
+    }
+  }
+  // Also check new med vs each current med individually
+  for (const cid of currentIds) {
+    for (const int of INTERACTIONS) {
+      if (int.drugs.includes(newId) && int.drugs.includes(cid) && !results.includes(int)) {
+        results.push(int);
+      }
+    }
+  }
+  return [...new Set(results)];
+}
+
+function levelOrder(l) { return { high:0, medium:1, low:2, info:3 }[l] ?? 4; }
+
+function renderDrugInfo(id, containerId) {
+  const el = document.getElementById(containerId);
+  if (!id) { el.innerHTML = ""; return; }
+  const drug = findDrug(id);
+  if (!drug) return;
+  el.innerHTML = `
+    <div class="drug-detail">
+      <div class="drug-detail-name">${drug.generic}</div>
+      <div class="drug-detail-brands">Brand names: ${drug.brands.join(", ")} &nbsp;·&nbsp; ${drug.category}</div>
+      <div class="drug-detail-desc">${drug.desc}</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--ink-mid);font-weight:500">Common side effects:</div>
+      <div class="side-effects-list">${drug.sideEffects.map(s=>`<span class="se-tag">${s}</span>`).join("")}</div>
+    </div>`;
+}
+
+function renderInteractions(ints, containerId) {
+  const el = document.getElementById(containerId);
+  if (ints.length === 0) {
+    el.innerHTML = `<div class="empty-state">No known interactions found between your selected medications. That's good — but always confirm with your pharmacist.</div>`;
+    return;
+  }
+  const sorted = [...ints].sort((a,b) => levelOrder(a.level) - levelOrder(b.level));
+  el.innerHTML = sorted.map(int => {
+    const badge = { high:"badge-high", medium:"badge-medium", low:"badge-low", info:"badge-info" }[int.level];
+    const cardClass = `int-${int.level}`;
+    const drugNames = int.drugs.map(id => findDrug(id)?.generic || id).join(" + ");
+    return `
+    <div class="interaction-item ${cardClass}">
+      <div class="int-header">
+        <span class="int-badge ${badge}">${int.level === "high" ? "⚠ High risk" : int.level === "medium" ? "Medium risk" : "Low risk"}</span>
+        <span class="int-drugs">${drugNames}</span>
+      </div>
+      <div class="int-desc">${int.desc}</div>
+      <div class="int-what-means">${int.plain}</div>
+    </div>`;
+  }).join("");
+}
+
+function getOverallRisk(ints) {
+  if (!ints.length) return "none";
+  if (ints.some(i => i.level === "high")) return "high";
+  if (ints.some(i => i.level === "medium")) return "medium";
+  return "low";
+}
+
+function renderRiskSummary(ints, newDrugName, container) {
+  const risk = getOverallRisk(ints);
+  const config = {
+    high:   { cls:"risk-high",   icon:"⚠️", msg:`Adding ${newDrugName} carries a <strong>serious interaction risk</strong> with your current medications. Talk to your doctor before taking this.` },
+    medium: { cls:"risk-medium", icon:"⚡", msg:`Adding ${newDrugName} has some <strong>moderate interaction concerns</strong>. Your doctor or pharmacist should review this combination.` },
+    low:    { cls:"risk-low",    icon:"✓",  msg:`Adding ${newDrugName} shows <strong>low-level interactions</strong> with your current medications. Mention these to your doctor or pharmacist.` },
+    none:   { cls:"risk-none",   icon:"✓",  msg:`No known interactions found between ${newDrugName} and your current medications. Still worth confirming with your pharmacist.` },
+  };
+  const c = config[risk];
+  container.innerHTML = `<div class="risk-summary ${c.cls}"><span class="risk-icon">${c.icon}</span><span>${c.msg}</span></div>`;
+}
+
+function populateSelects() {
+  const sorted = [...DRUGS].sort((a,b) => a.generic.localeCompare(b.generic));
+  ["med1","med2","med3","new-med"].forEach(sid => {
+    const el = document.getElementById(sid);
+    sorted.forEach(drug => {
+      const o = document.createElement("option");
+      o.value = drug.id;
+      o.textContent = `${drug.generic} (${drug.brands[0]})`;
+      el.appendChild(o);
+    });
+  });
+}
+
+function clearSlot(id) {
+  document.getElementById(id).value = "";
+  update();
+}
+
+function update() {
+  const ids = ["med1","med2","med3"].map(s => document.getElementById(s).value).filter(Boolean);
+  const uniqueIds = [...new Set(ids)];
+  const newMedId = document.getElementById("new-med").value;
+
+  // Drug info panels
+  renderDrugInfo(document.getElementById("med1").value, "info1");
+  renderDrugInfo(document.getElementById("med2").value, "info2");
+  renderDrugInfo(document.getElementById("med3").value, "info3");
+
+  // New med info
+  renderDrugInfo(newMedId, "new-med-info");
+
+  // Current interactions
+  const currentInts = getInteractions(uniqueIds);
+  renderInteractions(currentInts, "current-interactions");
+
+  // New med interactions
+  const newCard = document.getElementById("new-interactions-card");
+  if (newMedId) {
+    const relevantIds = uniqueIds.filter(id => id !== newMedId);
+    const newInts = getInteractionsWithNew(relevantIds, newMedId);
+    newCard.style.display = "block";
+    const container = document.getElementById("new-interactions");
+    const drug = findDrug(newMedId);
+    if (relevantIds.length === 0) {
+      // No current meds — just show what new med interacts with in general
+      container.innerHTML = `<div class="empty-state" style="text-align:left;padding:0.5rem 0">Add at least one current medication above to see how ${drug?.generic} might interact with it.</div>`;
+    } else {
+      const risk = getOverallRisk(newInts);
+      const config = {
+        high:   { cls:"risk-high",   icon:"⚠️", msg:`Adding ${drug?.generic} carries a <strong>serious interaction risk</strong> with your current medications. Talk to your doctor before taking this.` },
+        medium: { cls:"risk-medium", icon:"⚡", msg:`Adding ${drug?.generic} has some <strong>moderate interaction concerns</strong>. Your doctor or pharmacist should review this combination.` },
+        low:    { cls:"risk-low",    icon:"✓",  msg:`Adding ${drug?.generic} shows <strong>low-level interactions</strong> with your current medications. Mention these to your doctor or pharmacist.` },
+        none:   { cls:"risk-none",   icon:"✓",  msg:`No known interactions found between ${drug?.generic} and your current medications. Still worth confirming with your pharmacist.` },
+      };
+      const c = config[risk];
+      const summaryHTML = `<div class="risk-summary ${c.cls}"><span class="risk-icon">${c.icon}</span><span>${c.msg}</span></div>`;
+
+      if (newInts.length > 0) {
+        const sorted = [...newInts].sort((a,b) => levelOrder(a.level) - levelOrder(b.level));
+        const cardsHTML = sorted.map(int => {
+          const badge = { high:"badge-high", medium:"badge-medium", low:"badge-low" }[int.level];
+          const cardClass = `int-${int.level}`;
+          const drugNames = int.drugs.map(id => findDrug(id)?.generic || id).join(" + ");
+          return `<div class="interaction-item ${cardClass}">
+            <div class="int-header">
+              <span class="int-badge ${badge}">${int.level === "high" ? "⚠ High risk" : int.level === "medium" ? "Medium risk" : "Low risk"}</span>
+              <span class="int-drugs">${drugNames}</span>
+            </div>
+            <div class="int-desc">${int.desc}</div>
+            <div class="int-what-means">${int.plain}</div>
+          </div>`;
+        }).join("");
+        container.innerHTML = summaryHTML + `<div class="interactions">${cardsHTML}</div>`;
+      } else {
+        container.innerHTML = summaryHTML + `<div class="empty-state">No known interactions found. Still confirm with your doctor or pharmacist before starting any new medication.</div>`;
+      }
+    }
+  } else {
+    newCard.style.display = "none";
+  }
+}
+
+populateSelects();
+update();
+</script>
+</body>
+</html>
